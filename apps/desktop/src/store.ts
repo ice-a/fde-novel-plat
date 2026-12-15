@@ -1,12 +1,96 @@
-export type Chapter = { id: string; title: string; markdown: string };
-export type Book = { id: string; title: string; chapters: Chapter[] };
+export type Story = {
+  approval: string;
+  target: string;
+  core: string;
+  timeline: string;
+  brief: string;
+  world: string;
+  outline: string;
+  threads: string;
+};
+export type Direction = {
+  title: string;
+  plot: string;
+  anchor: string;
+  selected: boolean;
+};
+export type Card = {
+  name: string;
+  identity: string;
+  personality: string;
+  relationships: string;
+  status: string;
+};
+export type Chapter = {
+  id: string;
+  title: string;
+  markdown: string;
+  summary: string;
+  stale: boolean;
+  notes: {
+    events: string;
+    route: string;
+    options: Direction[];
+    plan: string;
+    review: string;
+    finalized: boolean;
+    approved_for: string;
+  };
+};
+export type Book = {
+  id: string;
+  title: string;
+  chapters: Chapter[];
+  story: Story;
+  cards: Card[];
+};
 export type Library = { version: 1; books: Book[]; selected: string };
 
 export function chapter(title = "未命名章节", markdown = ""): Chapter {
-  return { id: crypto.randomUUID(), title, markdown };
+  return {
+    id: crypto.randomUUID(),
+    title,
+    markdown,
+    summary: "",
+    stale: false,
+    notes: {
+      plan: "",
+      review: "",
+      finalized: false,
+      approved_for: "",
+      events: "",
+      route: "",
+      options: [],
+    },
+  };
+}
+export function editChapter(c: Chapter, patch: Partial<Chapter>): Chapter {
+  if (patch.markdown === undefined || patch.markdown === c.markdown)
+    return { ...c, ...patch };
+  return {
+    ...c,
+    ...patch,
+    stale: !!c.summary.trim(),
+    notes: { ...c.notes, finalized: false, options: [] },
+  };
 }
 export function newBook(title: string, chapters = [chapter()]): Book {
-  return { id: crypto.randomUUID(), title, chapters };
+  return {
+    id: crypto.randomUUID(),
+    title,
+    chapters,
+    story: {
+      brief: "",
+      world: "",
+      outline: "",
+      threads: "",
+      approval: "",
+      target: "",
+      core: "",
+      timeline: "",
+    },
+    cards: [],
+  };
 }
 export function initial(): Library {
   const book = newBook("长夜将尽", [
@@ -50,6 +134,33 @@ export function updateBook(
   book: Book,
   selected = data.selected,
 ): Library {
+  const prev = data.books.find((b) => b.id === book.id);
+  if (
+    prev &&
+    (prev.cards !== book.cards ||
+      (Object.keys(book.story) as (keyof Story)[]).some(
+        (k) => k !== "approval" && book.story[k] !== prev.story[k],
+      ))
+  ) {
+    book = {
+      ...book,
+      chapters: book.chapters.map((c) =>
+        c.notes.options.length
+          ? { ...c, notes: { ...c.notes, options: [] } }
+          : c,
+      ),
+    };
+  }
+  if (
+    prev &&
+    book.story.approval &&
+    (prev.cards !== book.cards ||
+      prev.story.brief !== book.story.brief ||
+      prev.story.world !== book.story.world ||
+      prev.story.outline !== book.story.outline)
+  ) {
+    book = { ...book, story: { ...book.story, approval: "" } };
+  }
   return {
     ...data,
     books: data.books.map((b) => (b.id === book.id ? book : b)),
@@ -87,33 +198,97 @@ export function validate(input: unknown): Library {
   }
   if (data?.version !== 1 || !Array.isArray(data.books) || !data.books.length)
     throw Error("无法识别备份");
-  for (const book of data.books) {
+  let needsUpgrade = false;
+  function fields<T extends object>(value: unknown, defaults: T): T {
+    if (value === undefined) {
+      needsUpgrade = true;
+      return defaults;
+    }
+    if (!value || typeof value !== "object" || Array.isArray(value))
+      throw Error("创作资料格式错误");
+    for (const key of Object.keys(defaults) as (keyof T)[]) {
+      const v = (value as T)[key];
+      if (v === undefined) {
+        needsUpgrade = true;
+        continue;
+      }
+      if (typeof v !== typeof defaults[key]) throw Error("创作字段格式错误");
+      defaults[key] = v;
+    }
+    return defaults;
+  }
+  const books = data.books.map((book) => {
     check(book);
+    needsUpgrade = book.cards === undefined;
+    const story = fields(book.story, {
+      approval: "",
+      target: "",
+      core: "",
+      timeline: "",
+      brief: "",
+      world: "",
+      outline: "",
+      threads: "",
+    });
+    if (book.cards !== undefined && !Array.isArray(book.cards))
+      throw Error("人物卡格式错误");
+    const cards = (book.cards ?? []).map((c) =>
+      fields(c, {
+        name: "",
+        identity: "",
+        personality: "",
+        relationships: "",
+        status: "",
+      }),
+    );
     if (!Array.isArray(book.chapters) || !book.chapters.length)
       throw Error("缺少章节");
-    for (const c of book.chapters) {
+    const chapters = book.chapters.map((c) => {
       check(c);
       if (typeof c.markdown !== "string") throw Error("缺少正文");
-    }
-  }
+      const base = fields(c.notes, {
+        plan: "",
+        events: "",
+        route: "",
+        review: "",
+        finalized: false,
+        approved_for: "",
+      });
+      if (c.notes?.options === undefined) needsUpgrade = true;
+      else if (!Array.isArray(c.notes.options)) throw Error("走向格式错误");
+      const options = (c.notes?.options ?? []).map((d) =>
+        fields(d, { title: "", plot: "", anchor: "", selected: false }),
+      );
+      const notes = { ...base, options };
+      return {
+        id: c.id,
+        title: c.title,
+        markdown: c.markdown,
+        notes,
+        ...fields(c, { summary: "", stale: false }),
+      };
+    });
+    return needsUpgrade
+      ? { id: book.id, title: book.title, story, cards, chapters }
+      : book;
+  });
   if (!data.books.some((b) => b.chapters.some((c) => c.id === data.selected)))
     throw Error("找不到选中章节");
-  return data;
+  return { version: 1, books, selected: data.selected };
 }
 // Reassign every imported ID, even when restoring a backup from this browser.
 export function merge(data: Library, raw: unknown): Library {
-  const backup = validate(raw);
+  const backup = structuredClone(validate(raw));
   let selected = data.selected;
-  const copies = backup.books.map((b) =>
-    newBook(
-      b.title,
-      b.chapters.map((c) => {
-        const copy = chapter(c.title, c.markdown);
-        if (c.id === backup.selected) selected = copy.id;
-        return copy;
-      }),
-    ),
-  );
+  const copies = backup.books.map((b) => ({
+    ...b,
+    id: crypto.randomUUID(),
+    chapters: b.chapters.map((c) => {
+      const copy = { ...c, id: crypto.randomUUID() };
+      if (c.id === backup.selected) selected = copy.id;
+      return copy;
+    }),
+  }));
   return { ...data, books: [...data.books, ...copies], selected };
 }
 export function exportBook(book: Book) {

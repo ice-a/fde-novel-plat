@@ -10,10 +10,12 @@ import {
   removeBook,
   removeChapter,
   updateBook,
+  editChapter,
   type Library,
 } from "./store.js";
 import { preview } from "./markdown.js";
 import { Writer } from "./writer.js";
+import { planned, writable } from "./studio.js";
 import { Icon } from "./icons.js";
 
 type Storage = Awaited<ReturnType<typeof openLibrary>>;
@@ -105,6 +107,12 @@ function Desk({ storage }: { storage: Storage }) {
   const [sidebar, setSidebar] = useState(
     () => !matchMedia("(max-width: 900px)").matches,
   );
+  useEffect(() => {
+    const narrow = matchMedia("(max-width: 900px)");
+    const resize = () => setSidebar(!narrow.matches);
+    narrow.addEventListener("change", resize);
+    return () => narrow.removeEventListener("change", resize);
+  }, []);
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState("");
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -115,6 +123,8 @@ function Desk({ storage }: { storage: Storage }) {
   const reading = useRef<HTMLElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const { book, active } = current(data);
+  const unlocked = writable(book, active);
+  const ready = planned(book);
   const index = book.chapters.indexOf(active);
   const rendered = useMemo(
     () => (mode === "edit" || mode === "ai" ? null : preview(active.markdown)),
@@ -203,22 +213,26 @@ function Desk({ storage }: { storage: Storage }) {
     return () => clearTimeout(t);
   }, [notice]);
   function select(value: Library, focus = false) {
+    const next = current(value);
+    const locked = !writable(next.book, next.active);
+    if (locked) setMode("ai");
     if (value.selected !== data.selected) setSelection({ start: 0, end: 0 });
     change(value);
     setQuery("");
     setMenu("");
     if (matchMedia("(max-width: 900px)").matches) setSidebar(false);
-    if (focus) {
+    if (focus && !locked) {
       if (mode === "eye") setMode("edit");
       requestAnimationFrame(() => title.current?.select());
     }
   }
   function edit(patch: Partial<{ title: string; markdown: string }>) {
+    if (!unlocked && patch.markdown !== undefined) return;
     change(
       updateBook(data, {
         ...book,
         chapters: book.chapters.map((c) =>
-          c === active ? { ...active, ...patch } : c,
+          c === active ? editChapter(active, patch) : c,
         ),
       }),
     );
@@ -361,7 +375,7 @@ function Desk({ storage }: { storage: Storage }) {
                 <div>
                   <strong>{book.title}</strong>
                   <small>
-                    {book.chapters.length} 章 ·{" "}
+                    {ready ? book.chapters.length + " 章" : "全书规划中"} ·{" "}
                     {book.chapters
                       .reduce((n, c) => n + lengthOf(c), 0)
                       .toLocaleString()}{" "}
@@ -408,7 +422,9 @@ function Desk({ storage }: { storage: Storage }) {
               章节目录
               <button
                 title="新建章节"
+                disabled={!ready}
                 onClick={() => {
+                  if (!ready) return;
                   const c = chapter();
                   select(
                     updateBook(
@@ -424,17 +440,19 @@ function Desk({ storage }: { storage: Storage }) {
               </button>
             </div>
             <div className="chapters">
-              {chapters.map((c) => (
-                <button
-                  key={c.id}
-                  className={c === active ? "selected" : ""}
-                  onClick={() => select({ ...data, selected: c.id })}
-                >
-                  <Icon name="file" />
-                  <span>{c.title || "未命名章节"}</span>
-                  <small>{lengthOf(c)}</small>
-                </button>
-              ))}
+              {chapters
+                .filter((c) => ready || c.markdown || c.notes.plan)
+                .map((c) => (
+                  <button
+                    key={c.id}
+                    className={c === active ? "selected" : ""}
+                    onClick={() => select({ ...data, selected: c.id })}
+                  >
+                    <Icon name={c.notes.finalized ? "check" : "file"} />
+                    <span>{c.title || "未命名章节"}</span>
+                    <small>{lengthOf(c)}</small>
+                  </button>
+                ))}
               {!chapters.length && <p>没有匹配的章节</p>}
             </div>
             <div className="scenery" />
@@ -461,22 +479,24 @@ function Desk({ storage }: { storage: Storage }) {
             <Icon name="book" />
             <span>{book.title}</span>
             <b>/</b>
-            <span>{active.title || "未命名章节"}</span>
+            <span>{ready ? active.title || "未命名章节" : "全书规划"}</span>
           </div>
           <div className="modes">
-            {(Object.keys(modes) as Mode[]).map((m) => (
-              <button
-                key={m}
-                aria-pressed={mode === m}
-                onClick={() => {
-                  setMode(m);
-                  if (m === "eye") setSelection({ start: 0, end: 0 });
-                }}
-              >
-                <Icon name={m} />
-                {modes[m]}
-              </button>
-            ))}
+            {(Object.keys(modes) as Mode[])
+              .filter((m) => unlocked || m === "ai" || m === "eye")
+              .map((m) => (
+                <button
+                  key={m}
+                  aria-pressed={mode === m}
+                  onClick={() => {
+                    setMode(m);
+                    if (m === "eye") setSelection({ start: 0, end: 0 });
+                  }}
+                >
+                  <Icon name={m} />
+                  {m === "ai" && !unlocked ? "创作规划" : modes[m]}
+                </button>
+              ))}
           </div>
           <div className="files">
             <input
@@ -533,35 +553,41 @@ function Desk({ storage }: { storage: Storage }) {
             </button>
           </div>
         )}
-        <div className="heading">
-          <input
-            aria-label="章节标题"
-            ref={title}
-            placeholder="未命名章节"
-            value={active.title}
-            onChange={(e) => edit({ title: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing)
-                editor.current?.focus();
-            }}
-          />
-          <div className="popup">
-            <button title="章节操作" onClick={() => toggle("chapter")}>
-              <Icon name="more" />
-            </button>
-            {menu === "chapter" && (
-              <div className="menu">
-                {action("重命名章节", "edit", () => {
-                  setMenu("");
-                  title.current?.select();
-                })}
-                {action("删除章节", "trash", () => show("delete"))}
-              </div>
-            )}
+        {!ready && mode !== "eye" ? (
+          <div className="heading planning-heading">
+            <strong>{book.title}</strong>
           </div>
-        </div>
+        ) : (
+          <div className="heading">
+            <input
+              aria-label="章节标题"
+              ref={title}
+              placeholder="未命名章节"
+              value={active.title}
+              onChange={(e) => edit({ title: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing)
+                  editor.current?.focus();
+              }}
+            />
+            <div className="popup">
+              <button title="章节操作" onClick={() => toggle("chapter")}>
+                <Icon name="more" />
+              </button>
+              {menu === "chapter" && (
+                <div className="menu">
+                  {action("重命名章节", "edit", () => {
+                    setMenu("");
+                    title.current?.select();
+                  })}
+                  {action("删除章节", "trash", () => show("delete"))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         <div className={"panes " + mode}>
-          {mode !== "eye" && (
+          {mode !== "eye" && unlocked && (
             <section>
               <div className="tools">
                 <span>Markdown</span>
@@ -630,7 +656,26 @@ function Desk({ storage }: { storage: Storage }) {
           <Writer
             visible={mode === "ai"}
             active={active}
-            book={book.title}
+            book={book}
+            update={(next, selected) => {
+              const updated = updateBook(data, next, selected);
+              if (selected && selected !== active.id) select(updated);
+              else change(updated);
+            }}
+            nextChapter={() => {
+              const next =
+                book.chapters[index + 1] ?? chapter(`第 ${index + 2} 章`);
+              select(
+                updateBook(
+                  data,
+                  book.chapters.includes(next)
+                    ? book
+                    : { ...book, chapters: [...book.chapters, next] },
+                  next.id,
+                ),
+                true,
+              );
+            }}
             previous={book.chapters[index - 1]?.markdown}
             selection={selection}
             readSelection={() =>
@@ -661,8 +706,16 @@ function Desk({ storage }: { storage: Storage }) {
                 <Icon name="eye" />
                 排版预览
                 <button
-                  title={mode === "eye" ? "返回分栏" : "展开预览"}
-                  onClick={() => setMode(mode === "eye" ? "split" : "eye")}
+                  title={
+                    !unlocked
+                      ? "返回规划"
+                      : mode === "eye"
+                        ? "返回分栏"
+                        : "展开预览"
+                  }
+                  onClick={() =>
+                    setMode(!unlocked ? "ai" : mode === "eye" ? "split" : "eye")
+                  }
                 >
                   <Icon name="focus" />
                 </button>
@@ -680,7 +733,7 @@ function Desk({ storage }: { storage: Storage }) {
           )}
         </div>
         <footer>
-          <span>第 {index + 1} 章</span>
+          <span>{ready ? "第 " + (index + 1) + " 章" : "全书规划"}</span>
           <span>{words.toLocaleString()} 字符</span>
           <span>
             {active.markdown.split(/\n\s*\n/).filter((s) => s.trim()).length} 段
