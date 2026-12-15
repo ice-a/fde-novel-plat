@@ -1,5 +1,7 @@
 # 墨案 InkCase
 
+[项目介绍与工作台预览](https://ice-a.github.io/fde-novel-plat/) · [快速开始](#快速开始) · [架构说明](docs/design.md)
+
 墨案是一款本地 AI 小说写作工具。你可以从一句设想写出开篇，选中一段让模型润色，或加载自己的 `SKILL.md`。正文支持 Markdown 编辑、分栏预览和本地自动保存。
 
 ## 快速开始
@@ -82,4 +84,4 @@ pnpm build
 python -m http.server 7320 --directory apps/desktop/dist --bind 127.0.0.1
 ```
 
-[项目介绍页](docs/index.html) 使用独立的示例数据。有关存储和渲染的实现，见[架构说明](docs/design.md)。
+[项目介绍页](https://ice-a.github.io/fde-novel-plat/) 使用独立的示例数据。有关存储和渲染的实现，见[架构说明](docs/design.md)。

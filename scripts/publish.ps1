@@ -23,29 +23,30 @@ try {
     $account = Get-GitHubResource 'user'
     if ($account.login -ne 'ice-a') { throw '请先用 gh auth login 登录 GitHub 账号 ice-a。' }
     if (!(Test-Path -LiteralPath '.git')) { Invoke-Checked git @('init','-b','main') }
-    if ((Invoke-Checked git @('branch','--show-current')) -ne 'main') { throw '请切换到 main 分支。' }
+    $branch = Invoke-Checked git @('branch','--show-current')
+    if ($branch -cnotin @('main','master')) { throw '请切换到 main 或 master 分支。' }
     $origin = (Invoke-Checked git @('remote')) -contains 'origin'
     if ($origin -and ((Invoke-Checked git @('remote','get-url','--push','--all','origin')) -join ',') -ne $url) {
         throw 'origin 推送地址与预期不符，请先核对。'
     }
     $remote = Get-GitHubResource "repos/$repo"
-    if ($remote -and ($remote.full_name -ne $repo -or $remote.private -or ($remote.size -gt 0 -and $remote.default_branch -ne 'main'))) {
+    if ($remote -and ($remote.full_name -ne $repo -or $remote.private -or ($remote.size -gt 0 -and $remote.default_branch -cne $branch))) {
         throw '同名仓库的名称、可见性或默认分支与预期不符，请核对。'
     }
     $pages = if ($remote) { Get-GitHubResource "repos/$repo/pages" }
-    if ($pages -and ($pages.build_type -ne 'legacy' -or $pages.source.path -ne '/docs' -or $pages.source.branch -ne 'main')) {
+    if ($pages -and ($pages.build_type -ne 'legacy' -or $pages.source.path -ne '/docs' -or $pages.source.branch -cne $branch)) {
         throw '仓库已有其他 Pages 发布来源，请先核对。'
     }
     if ($remote) {
         $heads = Invoke-Checked git @('ls-remote','--heads',$url)
         if ($heads) {
-            $main = $heads | Where-Object { $_ -match '\srefs/heads/main$' }
-            if (!$main) { throw '远端已有其他分支，请核对仓库。' }
-            & git merge-base --is-ancestor ($main -split '\s+')[0] HEAD
+            $target = $heads | Where-Object { $_ -cmatch "\srefs/heads/$branch$" }
+            if (!$target) { throw '远端已有其他分支，请核对仓库。' }
+            & git merge-base --is-ancestor ($target -split '\s+')[0] HEAD
             if ($LASTEXITCODE -ne 0) { throw '远端已有未合并提交，已停止推送。' }
         }
     }
-    if (!(Invoke-Checked git @('branch','--list','main'))) {
+    if (!(Invoke-Checked git @('branch','--list',$branch))) {
         # 仅收录工作台源码、示例和文档。旧库、历史需求和本机插件配置不在清单中。
         $paths = @(
             '.gitignore','README.md','package.json','pnpm-lock.yaml','pnpm-workspace.yaml','tsconfig.base.json',
@@ -75,12 +76,12 @@ try {
         Invoke-Checked gh @('repo','create',$repo,'--public','--description','墨案 InkCase · 本地 AI 小说写作工作台','--homepage',$site)
     }
     if (!$origin -and !((Invoke-Checked git @('remote')) -contains 'origin')) { Invoke-Checked git @('remote','add','origin',$url) }
-    Invoke-Checked git @('-c','credential.helper=','-c','credential.helper=!gh auth git-credential','push','-u','origin','main')
+    Invoke-Checked git @('-c','credential.helper=','-c','credential.helper=!gh auth git-credential','push','-u','origin',$branch)
     $sha = Invoke-Checked git @('rev-parse','HEAD')
-    if ((Get-GitHubResource "repos/$repo/commits/main").sha -ne $sha) { throw 'GitHub 上的提交与本地不一致。' }
+    if ((Get-GitHubResource "repos/$repo/commits/$branch").sha -ne $sha) { throw 'GitHub 上的提交与本地不一致。' }
     Write-Host "已推送 https://github.com/$repo ($sha)"
     if (!$pages) {
-        Invoke-Checked gh @('api',"repos/$repo/pages",'-X','POST','-f','build_type=legacy','-f','source[branch]=main','-f','source[path]=/docs','--silent')
+        Invoke-Checked gh @('api',"repos/$repo/pages",'-X','POST','-f','build_type=legacy','-f',"source[branch]=$branch",'-f','source[path]=/docs','--silent')
     }
     if ($remote -and $remote.homepage -ne $site) { Invoke-Checked gh @('repo','edit',$repo,'--homepage',$site) }
     Write-Host "正在等待 GitHub Pages 构建 $site"
