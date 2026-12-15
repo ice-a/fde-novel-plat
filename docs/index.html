@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="墨案 InkCase 是一款支持自定义技能的本地 AI 小说写作工具，支持章节管理、实时预览、自动保存和文件备份。">
+  <title>墨案 InkCase · 本地 AI 写作工作台</title>
+  <link rel="icon" href="assets/ink.svg">
+  <link rel="stylesheet" href="assets/site.css">
+  <script defer src="assets/site.js"></script>
+</head>
+<body id="top">
+  <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.3 1.8 1.3 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.3-3.2-.1-.3-.6-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.9 0C17.3 4.8 18.3 5.1 18.3 5.1c.7 1.6.2 2.8.1 3.1a4.6 4.6 0 0 1 1.3 3.2c0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 3.5 2 4v15q5-1 10 1 5-2 10-1V4q-5-1-10 2v14"/></symbol>
+    <symbol id="screen" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M2 8h20M9 8v13"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+  </svg>
+  <header><nav class="wrap" aria-label="主导航">
+    <a class="brand" href="#top"><img src="assets/ink.svg" alt="" width="35" height="35">墨案 <span>InkCase</span></a>
+    <div class="links"><a href="#preview">工作台预览</a><a href="#features">核心功能</a><a href="#start">快速开始</a></div>
+    <a class="github" href="https://github.com/ice-a/fde-novel-plat"><svg><use href="#github"/></svg> GitHub <span>↗</span></a>
+  </nav></header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div class="wrap"><div class="copy">
+        <div class="edition">本地优先 <i></i> 开发预览版 v0.1.0</div>
+        <h1 id="title">墨案 <em>InkCase</em></h1>
+        <h2>本地 AI 小说写作工作台</h2>
+        <p>让本机模型接着写，或选一段交给它润色。<br>加载自己的写作技能，预览候选稿，再决定如何采用。</p>
+        <div class="actions"><a class="button primary" href="#start">快速开始<svg><use href="#arrow"/></svg></a><a class="button" href="#preview"><svg><use href="#screen"/></svg>预览工作台</a></div>
+      </div></div>
+    </section>
+    <section class="wrap block" id="preview">
+      <div class="section-title"><h2>工作台预览</h2><span>选择章节，对照 Markdown 原文和排版效果</span></div>
+      <div class="window">
+        <div class="bar"><div class="lights" aria-hidden="true"><b></b><b></b><b></b></div><strong>墨案 · 长夜将尽</strong><span>交互示例</span></div>
+        <div class="workbench">
+          <aside class="catalog">
+            <h3><svg><use href="#book"/></svg>章节目录</h3>
+            <p>长夜将尽</p>
+            <div class="chapters" role="group" aria-label="选择章节">
+              <button aria-pressed="true"><span>01</span>故人西来</button><button aria-pressed="false"><span>02</span>灯下黑</button><button aria-pressed="false"><span>03</span>夜访城南</button>
+            </div>
+          </aside>
+          <article><h3>Markdown 原文</h3><pre id="source"></pre></article>
+          <article class="reading" aria-live="polite"><h3 id="chapter-title">故人西来</h3><div id="excerpt"></div></article>
+        </div>
+      </div>
+      <p class="note">此处仅展示示例章节。按下方步骤在本机打开工作台，即可编辑和保存自己的稿件。</p>
+    </section>
+    <section class="wrap block" id="features">
+      <div class="section-title"><h2>核心功能</h2></div>
+      <div class="features">
+        <div><svg><use href="#book"/></svg><h3>AI 写作</h3><p>内置续写、润色、改写、扩写、大纲和审稿。写下一句设想就能起稿，也可以让模型参考上一章结尾。</p></div>
+        <div><svg><use href="#screen"/></svg><h3>自定义技能</h3><p>点击「加载 Skill」，选择本地 SKILL.md 文件。可以先<a href="skills/dialogue/SKILL.md" download="SKILL.md" style="text-decoration:underline">下载对话技能示例</a>，再按自己的习惯修改指令。</p></div>
+        <div><svg><use href="#clock"/></svg><h3>自动保存与备份</h3><p>导入 Markdown 或 TXT 文件，继续写已有的稿件。可以导出单章、整书，或将书架备份为 JSON 文件。</p></div>
+      </div>
+      <p class="scope"><strong>稿件存在哪里？</strong>书架保存在当前浏览器的 IndexedDB 中。清理站点数据、换浏览器或换电脑前，请先备份书架。</p>
+    </section>
+    <section class="wrap block" id="start">
+      <div class="section-title"><h2>快速开始</h2><span>准备 Git、Node.js 22.18 或更高版本和 pnpm</span></div>
+      <div class="steps">
+        <div><h3>安装依赖</h3><p>已有项目目录时，直接在根目录运行最后一条命令。</p></div>
+        <div class="code"><pre><code>git clone https://github.com/ice-a/fde-novel-plat.git
+cd fde-novel-plat
+pnpm install --frozen-lockfile</code></pre><button>复制</button></div>
+        <div><h3>连接本地模型</h3><p>Windows 上已安装 llama.cpp 和一个 GGUF 语言模型时，可在 PowerShell 中运行右侧脚本。使用其他兼容服务时，在写作面板中设置端口。</p></div>
+        <div class="code"><pre><code>.\scripts\local-model.ps1</code></pre><button>复制</button></div>
+        <div><h3>开始写作</h3><p>另开终端运行开发服务器，打开 <a href="http://127.0.0.1:7320/">127.0.0.1:7320</a>。选择写作技能，填写要求，按 Ctrl + Enter 生成。可以将候选稿追加到章末或替换选段。</p></div>
+        <div class="code"><pre><code>pnpm dev</code></pre><button>复制</button></div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><a class="brand" href="#top"><img src="assets/ink.svg" width="28" height="28" alt="">墨案 <span>InkCase</span></a><a href="https://github.com/ice-a/fde-novel-plat/blob/main/docs/design.md">架构设计 ↗</a><a href="https://github.com/ice-a/fde-novel-plat">GitHub ↗</a></div></footer>
+</body>
+</html>

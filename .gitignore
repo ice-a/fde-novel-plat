@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+.DS_Store
+*.db
+*.db-*
+*.sqlite*
+*.pem
+*.key
+apps/publisher/data/
+apps/desktop/src-tauri/target/
+.playwright-mcp/

@@ -1,0 +1,18 @@
+{
+  "name": "inkcase",
+  "private": true,
+  "version": "0.1.0",
+  "description": "墨案 InkCase · 本地 AI 小说写作工作台",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @inkcase/desktop dev",
+    "build": "pnpm --filter @inkcase/desktop build",
+    "test": "pnpm --filter @inkcase/desktop test",
+    "typecheck": "pnpm --filter @inkcase/desktop typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2"
+  }
+}

@@ -1,0 +1,15 @@
+[package]
+name = "inkcase-desktop"
+version = "0.1.0"
+description = "墨案 InkCase — 本地 AI 小说写作工作台"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[[bin]]
+name = "inkcase-desktop"
+path = "src/main.rs"
