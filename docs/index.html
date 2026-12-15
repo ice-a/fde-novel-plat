@@ -29,7 +29,7 @@
         <h1 id="title">墨案 <em>InkCase</em></h1>
         <h2>本地 AI 小说写作工作台</h2>
         <p>让本机模型接着写，或选一段交给它润色。<br>加载自己的写作技能，预览候选稿，再决定如何采用。</p>
-        <div class="actions"><a class="button primary" href="#start">快速开始<svg><use href="#arrow"/></svg></a><a class="button" href="#preview"><svg><use href="#screen"/></svg>预览工作台</a></div>
+        <div class="actions"><a class="button primary" href="https://github.com/ice-a/fde-novel-plat/releases/download/v0.1.0/InkCase-0.1.0-windows-x64-setup.exe">下载 Windows 版<svg><use href="#arrow"/></svg></a><a class="button" href="#preview"><svg><use href="#screen"/></svg>预览工作台</a></div>
       </div></div>
     </section>
     <section class="wrap block" id="preview">
@@ -57,10 +57,12 @@
         <div><svg><use href="#screen"/></svg><h3>自定义技能</h3><p>点击「加载 Skill」，选择本地 SKILL.md 文件。可以先<a href="skills/dialogue/SKILL.md" download="SKILL.md" style="text-decoration:underline">下载对话技能示例</a>，再按自己的习惯修改指令。</p></div>
         <div><svg><use href="#clock"/></svg><h3>自动保存与备份</h3><p>导入 Markdown 或 TXT 文件，继续写已有的稿件。可以导出单章、整书，或将书架备份为 JSON 文件。</p></div>
       </div>
-      <p class="scope"><strong>稿件存在哪里？</strong>书架保存在当前浏览器的 IndexedDB 中。清理站点数据、换浏览器或换电脑前，请先备份书架。</p>
+      <p class="scope"><strong>稿件存在哪里？</strong>桌面版和网页版分别在本机保存书架。清理应用数据、换浏览器或换电脑前，请先备份书架。</p>
     </section>
     <section class="wrap block" id="start">
-      <div class="section-title"><h2>快速开始</h2><span>准备 Git、Node.js 22.18 或更高版本和 pnpm</span></div>
+      <div class="section-title"><h2>快速开始</h2><span>Windows x64 · v0.1.0 开发预览版</span></div>
+      <p class="scope downloads"><strong>桌面版</strong><a href="https://github.com/ice-a/fde-novel-plat/releases/download/v0.1.0/InkCase-0.1.0-windows-x64-setup.exe">下载安装包</a> · <a href="https://github.com/ice-a/fde-novel-plat/releases/download/v0.1.0/InkCase-0.1.0-windows-x64.exe">下载免安装版</a> · <a href="https://github.com/ice-a/fde-novel-plat/releases/tag/v0.1.0">版本说明与校验值</a><br>桌面版使用 WebView2，无需安装 Node.js。程序未签名，AI 写作需另行启动本机模型服务。</p>
+      <div class="section-title"><h2>从源码运行</h2><span>准备 Git、Node.js 22.18 或更高版本和 pnpm</span></div>
       <div class="steps">
         <div><h3>安装依赖</h3><p>已有项目目录时，直接在根目录运行最后一条命令。</p></div>
         <div class="code"><pre><code>git clone https://github.com/ice-a/fde-novel-plat.git

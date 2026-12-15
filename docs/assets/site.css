@@ -27,7 +27,8 @@ h1{display:flex;align-items:baseline;gap:.26em;font:700 clamp(73px,7.2vw,111px)/
 h1 em{font:italic .65em Georgia,'Times New Roman',serif;letter-spacing:-.055em}
 .hero h2{font:700 clamp(23px,1.96vw,32px)/1.5 var(--serif);letter-spacing:.015em}
 .hero p{font-size:clamp(15px,1.15vw,18px);color:#545c58;line-height:1.95;margin:15px 0 30px}
-.actions{gap:16px}.button{border-radius:7px;border:1px solid #aeafa8;font-size:16px;gap:11px;justify-content:center;min-height:48px;padding:0 24px;background:#faf8f2d9;transition:background .2s,border-color .2s}
+.downloads{margin-bottom:32px}.downloads a{text-decoration:underline;text-underline-offset:3px}
+.actions{gap:16px;flex-wrap:wrap}.button{border-radius:7px;border:1px solid #aeafa8;font-size:16px;gap:11px;justify-content:center;min-height:48px;padding:0 24px;background:#faf8f2d9;transition:background .2s,border-color .2s}
 .button:hover,.github:hover{border-color:var(--red)}.primary{color:white;background:var(--red);border-color:var(--red)}.primary:hover{color:white;background:#9b3223}
 .block{padding:40px 0 46px}
 .section-title{gap:22px;margin-bottom:27px;justify-content:space-between}

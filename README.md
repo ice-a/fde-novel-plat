@@ -6,6 +6,14 @@
 
 ## 快速开始
 
+### Windows x64 开发预览版 v0.1.0
+
+[下载安装包](https://github.com/ice-a/fde-novel-plat/releases/download/v0.1.0/InkCase-0.1.0-windows-x64-setup.exe) · [下载免安装版](https://github.com/ice-a/fde-novel-plat/releases/download/v0.1.0/InkCase-0.1.0-windows-x64.exe) · [版本说明与 SHA-256 校验值](https://github.com/ice-a/fde-novel-plat/releases/tag/v0.1.0)
+
+两种版本任选其一。免安装版可直接运行，需要 Microsoft Edge WebView2 运行时。安装包会在缺少该运行时时联网安装。程序未做代码签名。桌面版无需 Node.js 或 pnpm，写作和预览可离线使用。AI 功能需另外启动本机模型服务。
+
+### 从源码运行网页版
+
 安装 Node.js 22.18 或更高版本和 pnpm，在项目根目录运行以下命令。
 
 ```sh
@@ -38,7 +46,7 @@ pnpm dev
 
 有多个模型或运行时安装在其他位置时，可用 `-Model` 和 `-Server` 分别指定 GGUF 文件和 `llama-server.exe` 的路径。脚本使用本机已验证的 llama.cpp 参数，其他版本可能需要调整。可用 `-GpuLayers 0` 切换至 CPU 推理。
 
-也可以点击面板顶部的模型名称，填写已有本地服务的端口，点击「重新连接」并选择模型。服务需提供 `GET /v1/models`、`POST /v1/chat/completions`，并允许来自 `http://127.0.0.1:7320` 的跨域请求。工作台只接受本机端口，不保存 API 密钥。若自行连接代理服务，请检查其数据去向。
+也可以点击面板顶部的模型名称，填写已有本地服务的端口，点击「重新连接」并选择模型。服务需提供 `GET /v1/models`、`POST /v1/chat/completions`，并允许相应客户端的跨域请求。Windows 桌面版的来源为 `http://tauri.localhost`，本地开发网页的来源为 `http://127.0.0.1:7320`。工作台只接受本机端口，不保存 API 密钥。若自行连接代理服务，请检查其数据去向。
 
 ### 加载写作技能
 
@@ -77,6 +85,16 @@ pnpm typecheck
 pnpm test
 pnpm build
 ```
+
+在 Windows x64 上安装 Rust MSVC 工具链、Visual Studio C++ 构建工具、WebView2 和 Tauri CLI 2 后，可在项目根目录构建桌面版。
+
+```powershell
+pnpm install --frozen-lockfile
+cd apps/desktop
+cargo tauri build --bundles nsis -- --locked
+```
+
+可执行文件位于 `src-tauri/target/release/inkcase-desktop.exe`，安装包位于同一目录下的 `bundle/nsis/`。
 
 静态产物位于 `apps/desktop/dist`。安装了 Python 时可在项目根目录运行以下命令预览构建结果。请先停止占用同一端口的开发服务器。
 
